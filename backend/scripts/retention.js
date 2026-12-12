@@ -1,0 +1,12 @@
+import 'dotenv/config';
+import { query,pool } from '../services/db.js';
+const knowledgeDays=Math.max(1,Number(process.env.KNOWLEDGE_RETENTION_DAYS||365));
+const evidenceDays=Math.max(1,Number(process.env.EVIDENCE_RETENTION_DAYS||90));
+const reportDays=Math.max(1,Number(process.env.REPORT_RETENTION_DAYS||1095));
+const conversationDays=Math.max(1,Number(process.env.CONVERSATION_RETENTION_DAYS||365));
+await query("DELETE FROM knowledge_conversations WHERE updated_at < now() - ($1 || ' days')::interval",[knowledgeDays]);
+await query("DELETE FROM evidence_records WHERE created_at < now() - ($1 || ' days')::interval",[evidenceDays]);
+await query("DELETE FROM reports WHERE created_at < now() - ($1 || ' days')::interval",[reportDays]);
+await query("DELETE FROM investigations WHERE created_at < now() - ($1 || ' days')::interval",[reportDays]);
+await query("DELETE FROM conversations c WHERE c.updated_at < now() - ($1 || ' days')::interval AND NOT EXISTS (SELECT 1 FROM investigations i WHERE i.conversation_id=c.id)",[conversationDays]);
+console.log('Retention sweep complete. Schedule this command with your deployment scheduler.');await pool.end();
